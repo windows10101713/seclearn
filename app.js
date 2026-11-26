@@ -304,6 +304,7 @@ User-Agent: Mozilla/5.0 ...</code></pre>
         <li><code>명령 &gt;&gt; 파일</code> : 결과를 파일 끝에 이어쓰기</li>
       </ul>
       <p>예) <code>grep Failed /var/log/auth.log | wc -l</code> → 실패 기록 줄 수 세기</p>
+      <p>공백이 들어간 검색어는 따옴표로 감싸세요. 예) <code>grep "Failed password" /var/log/auth.log</code></p>
       <h2>5. 계정과 프로세스</h2>
       <p><code>whoami</code>, <code>id</code>로 현재 계정과 권한을 확인합니다. <code>ps</code>로 실행 중인 프로세스를 봅니다. <code>sudo</code>는 관리자 권한을 빌리는 명령이라 감사 기록이 남습니다.</p>
       <h2>6. 스크립트 실행</h2>

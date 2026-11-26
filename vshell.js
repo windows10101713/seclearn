@@ -133,6 +133,29 @@ function vsCanWrite(node) {
   return !node.restricted && vsModeOf(node)[1] === "w";
 }
 
+function vsTokenize(text) {
+  const tokens = [];
+  let cur = null;
+  let quote = null;
+  for (const ch of text) {
+    if (quote) {
+      if (ch === quote) quote = null;
+      else cur += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      cur = cur ?? "";
+    } else if (/\s/.test(ch)) {
+      if (cur !== null) tokens.push(cur);
+      cur = null;
+    } else {
+      cur = (cur ?? "") + ch;
+    }
+  }
+  if (quote) throw new Error("bash: 따옴표가 닫히지 않았습니다");
+  if (cur !== null) tokens.push(cur);
+  return tokens;
+}
+
 function vsOctalToMode(oct) {
   const table = ["---", "--x", "-w-", "-wx", "r--", "r-x", "rw-", "rwx"];
   return oct.split("").map((d) => table[Number(d)]).join("");
@@ -517,7 +540,7 @@ function createVirtualShell() {
   }
 
   function runStage(stage, stdin) {
-    const [name, ...args] = stage.trim().split(/\s+/);
+    const [name, ...args] = vsTokenize(stage);
     if (!name) return stdin;
     if (name.startsWith("./") || name.startsWith("/")) return runScript(name);
     const fn = Object.prototype.hasOwnProperty.call(commands, name) ? commands[name] : null;
