@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecLearn - 보안 & 해킹 학습 사이트</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🔐 SecLearn</div>
+    <nav id="nav" aria-label="학습 메뉴"></nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <p class="notice">
+        ⚠️ 이 사이트의 실습은 <strong>브라우저 안에서만</strong> 동작하는 시뮬레이션입니다.
+        실제 시스템이나 타인의 서비스에 대한 공격 시도는 법적으로 금지됩니다.
+      </p>
+      <ul id="lesson-list"></ul>
+    </aside>
+
+    <main id="content" class="content"></main>
+  </div>
+
+  <footer class="footer">
+    학습 목적으로만 사용하세요. 실습은 허가된 환경(본인 소유 또는 CTF/교육용 플랫폼)에서 진행하세요.
+  </footer>
+
+  <script src="vshell.js"></script>
+  <script src="tools.js"></script>
+  <script src="mission.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
