@@ -484,6 +484,85 @@ User-Agent: Mozilla/5.0 ...</code></pre>
       },
     ],
   },
+  {
+    id: "hardening",
+    title: "14. 방어 실습: 서버 설정 강화",
+    level: "입문~중급",
+    body: `
+      <p>가상 서버의 보안 점검 결과를 확인하고, 설정을 직접 강화한 다음 다시 점검합니다. 모든 변경은 브라우저 안의 시뮬레이션에만 적용됩니다.</p>
+      <h2>실습 순서</h2>
+      <ol>
+        <li><code>audit</code>로 외부에 열린 데이터베이스 포트, 웹 보안 헤더, 관리 경로 설정을 확인합니다.</li>
+        <li><code>fix database</code>, <code>fix headers</code>, <code>fix admin</code>으로 항목별 방어 설정을 적용합니다.</li>
+        <li><code>status</code>로 설정을 확인하고 <code>audit</code>를 다시 실행해 결과를 검증합니다.</li>
+      </ol>
+      <div class="card"><strong>학습 포인트:</strong> 점검은 취약점을 나열하는 데서 끝나지 않습니다. 위험도에 따라 수정하고, 다시 점검해 실제로 해결됐는지 확인하는 과정까지가 방어 업무입니다.</div>
+      <h2>가상 서버 보안 설정 실습</h2>
+      <div id="sandbox"></div>
+    `,
+    sandbox: "hardening",
+    quiz: [
+      {
+        q: "설정 변경 후 audit를 다시 실행하는 가장 중요한 이유는?",
+        options: ["로그를 지우기 위해", "수정 사항이 실제로 반영되어 문제가 해결됐는지 확인하기 위해", "새 취약점을 만들기 위해", "서버 주소를 바꾸기 위해"],
+        answer: 1,
+        explain: "보안 변경은 재점검으로 검증해야 합니다. 명령 성공 메시지만으로 문제가 해결됐다고 단정할 수 없습니다.",
+      },
+      {
+        q: "데이터베이스 포트에 적용할 가장 적절한 방어는?",
+        options: ["인터넷 전체에 계속 공개", "필요한 내부 서비스만 접근하도록 네트워크 접근을 제한", "관리자 암호를 코드에 기록", "로그를 비활성화"],
+        answer: 1,
+        explain: "최소 노출 원칙에 따라 데이터베이스는 필요한 서비스와 네트워크에서만 접근 가능해야 합니다.",
+      },
+    ],
+  },
+  {
+    id: "real-linux",
+    title: "15. Docker 실제 리눅스 명령어 실습",
+    level: "입문",
+    body: `
+      <p>브라우저 시뮬레이터가 아닌 <strong>실제 Debian Linux 컨테이너</strong>에서 Bash와 Linux 명령을 실행합니다. Docker Desktop이 실행 중이어야 하며, PowerShell에서 프로젝트 폴더로 이동해 아래 명령을 실행하세요.</p>
+      <h2>1. 실습 이미지 만들기</h2>
+      <pre><code>docker build -t seclearn-linux .</code></pre>
+      <h2>2. 격리된 Linux 셸 시작하기</h2>
+      <pre><code>docker run --rm -it --network none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 --memory=512m --cpus=1 --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m --tmpfs /home/student:rw,nosuid,nodev,size=128m,uid=1000,gid=1000,mode=700 seclearn-linux</code></pre>
+      <p>셸을 끝내려면 <code>exit</code>를 입력하세요. 컨테이너에는 네트워크 연결과 호스트 폴더 공유가 없고, 종료하면 실습 중 만든 파일은 삭제됩니다.</p>
+      <h2>3. 실제 명령으로 로그 분석하기</h2>
+      <p>컨테이너 안에서 다음 과제를 직접 풀어 보세요. 정답 예시를 먼저 보지 않고 순서대로 시도해 보세요.</p>
+      <ol>
+        <li><code>pwd</code>, <code>whoami</code>, <code>id</code>로 현재 경로와 계정을 확인합니다.</li>
+        <li><code>cp /opt/seclearn-lab/auth.log ~/auth.log</code>로 샘플 로그를 홈 폴더에 복사합니다.</li>
+        <li><code>grep "Failed password" ~/auth.log</code>로 실패한 로그인 기록만 찾고, <code>grep -c "Failed password" ~/auth.log</code>로 개수를 셉니다.</li>
+        <li><code>awk</code>, <code>sort</code>, <code>uniq -c</code>를 파이프로 연결해 실패 기록의 출발지 IP별 횟수를 집계합니다.</li>
+        <li><code>mkdir</code>, <code>&gt;</code>, <code>cat</code>을 사용해 집계 결과를 보고서 파일로 저장하고 확인합니다.</li>
+        <li><code>chmod 600</code>으로 보고서 권한을 제한한 뒤 <code>ls -l</code>로 검증합니다.</li>
+      </ol>
+      <details>
+        <summary>IP 집계 및 보고서 저장 힌트</summary>
+        <pre><code>grep "Failed password" ~/auth.log | awk '{for (i=1; i&lt;=NF; i++) if ($i=="from") print $(i+1)}' | sort | uniq -c
+mkdir -p ~/reports
+grep "Failed password" ~/auth.log | awk '{for (i=1; i&lt;=NF; i++) if ($i=="from") print $(i+1)}' | sort | uniq -c &gt; ~/reports/failed-ips.txt
+chmod 600 ~/reports/failed-ips.txt
+cat ~/reports/failed-ips.txt</code></pre>
+        <p>샘플 데이터의 집계 결과는 <code>198.51.100.23</code> 1회, <code>203.0.113.7</code> 2회입니다.</p>
+      </details>
+      <div class="card"><strong>중요:</strong> 이 실습은 실제 Linux 명령을 실행하지만 컨테이너 내부에만 영향을 줍니다. 이 셸에서 네트워크 스캔이나 외부 시스템 점검은 하지 마세요. 보안 도구 레슨은 기존 브라우저 시뮬레이터를 사용하세요.</div>
+    `,
+    quiz: [
+      {
+        q: "이 Docker 실습 컨테이너의 네트워크 설정은?",
+        options: ["호스트 네트워크에 연결", "네트워크를 비활성화한 격리 환경", "회사 네트워크에 연결", "자동으로 공개 서버에 배포"],
+        answer: 1,
+        explain: "--network none 옵션으로 컨테이너의 네트워크 연결을 비활성화합니다.",
+      },
+      {
+        q: "컨테이너를 종료하면 실습 중 만든 파일은 어떻게 되나요?",
+        options: ["호스트 폴더에 자동 저장", "컨테이너 삭제와 함께 사라짐", "인터넷에 업로드", "관리자에게 전송"],
+        answer: 1,
+        explain: "--rm과 임시 홈 디렉터리를 사용하므로 종료 시 컨테이너와 실습 파일이 제거됩니다.",
+      },
+    ],
+  },
 ];
 
 const state = { current: null, quizAnswers: {} };
@@ -570,6 +649,7 @@ function renderLesson(id) {
   if (lesson.sandbox === "terminal") mountTerminal($("#sandbox"));
   if (lesson.sandbox === "toollab") mountToolLab($("#sandbox"));
   if (lesson.sandbox === "mission") mountMissionLab($("#sandbox"));
+  if (lesson.sandbox === "hardening") mountHardeningLab($("#sandbox"));
 
   renderQuiz(lesson);
   const nextIndex = LESSONS.indexOf(lesson) + 1;

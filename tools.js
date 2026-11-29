@@ -133,6 +133,127 @@ const TL_HELP = [
   "※ 모든 대상은 브라우저 안의 가상 주소입니다. 실제 네트워크로 요청을 보내지 않습니다.",
 ];
 
+function mountHardeningLab(root) {
+  const state = { initialAudit: false, database: false, headers: false, admin: false, cleanAudit: false };
+  const challenges = [
+    { text: "audit로 가상 서버의 보안 설정을 점검하세요.", done: () => state.initialAudit },
+    { text: "외부에서 접근 가능한 데이터베이스 포트를 차단하세요: fix database", done: () => state.database },
+    { text: "웹 보안 헤더와 서버 버전 노출을 개선하세요: fix headers", done: () => state.headers },
+    { text: "관리 페이지 접근을 제한하세요: fix admin", done: () => state.admin },
+    { text: "audit를 다시 실행해 모든 항목이 해결됐는지 확인하세요.", done: () => state.cleanAudit },
+  ];
+
+  root.innerHTML = `
+    <div class="term-wrap">
+      <div class="term-bar">defender@hardening-lab (가상 보안 설정 실습)</div>
+      <pre class="term-out"></pre>
+      <div class="term-input-row">
+        <span class="term-prompt">$</span>
+        <input type="text" class="term-input" autocomplete="off" spellcheck="false" />
+      </div>
+    </div>
+    <h3>실습 목표</h3>
+    <ol class="term-challenges"></ol>
+  `;
+
+  const wrap = root.querySelector(".term-wrap");
+  const out = root.querySelector(".term-out");
+  const input = root.querySelector(".term-input");
+  const list = root.querySelector(".term-challenges");
+
+  function print(lines) {
+    out.textContent += lines.join("\n") + "\n";
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function renderChallenges() {
+    list.innerHTML = "";
+    challenges.forEach((challenge) => {
+      const li = document.createElement("li");
+      const done = challenge.done();
+      li.textContent = `${done ? "✔ " : "☐ "}${challenge.text}`;
+      if (done) li.classList.add("result-ok");
+      list.appendChild(li);
+    });
+  }
+
+  function audit() {
+    state.initialAudit = true;
+    const findings = [];
+    if (!state.database) findings.push("[높음] TCP/3306 데이터베이스 포트가 외부에 열려 있습니다.");
+    if (!state.headers) findings.push("[중간] 웹 보안 헤더가 부족하고 서버 버전이 노출됩니다.");
+    if (!state.admin) findings.push("[중간] /admin 관리 경로의 접근 제한이 설정되지 않았습니다.");
+    if (findings.length === 0) {
+      state.cleanAudit = true;
+      return ["점검 결과: 해결되지 않은 항목이 없습니다.", "상태: 설정 강화 확인 완료"];
+    }
+    state.cleanAudit = false;
+    return ["점검 결과: 개선이 필요한 항목", ...findings, "help로 안전한 수정 명령을 확인하세요."];
+  }
+
+  function run(line) {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    print([`$ ${trimmed}`]);
+    const [cmd, ...args] = trimmed.split(/\s+/);
+    try {
+      if (cmd === "help") {
+        print([
+          "사용 가능한 명령:",
+          "  audit                   가상 서버 설정을 점검",
+          "  fix database            데이터베이스 외부 접근 차단",
+          "  fix headers             웹 보안 헤더 적용 및 버전 노출 축소",
+          "  fix admin               관리 경로 접근 제한",
+          "  status                  적용된 설정 확인",
+          "  clear                   화면 지우기",
+          "※ 변경은 브라우저 안의 시뮬레이션에만 적용됩니다.",
+        ]);
+      } else if (cmd === "audit") {
+        if (args.length) throw new Error("사용법: audit");
+        print(audit());
+      } else if (cmd === "fix") {
+        const change = args[0];
+        if (args.length !== 1 || !["database", "headers", "admin"].includes(change)) {
+          throw new Error("사용법: fix database|headers|admin");
+        }
+        state[change] = true;
+        state.cleanAudit = false;
+        const messages = {
+          database: "방화벽 규칙을 적용했습니다. 데이터베이스 포트는 내부 서비스만 접근할 수 있습니다.",
+          headers: "보안 헤더를 적용하고 서버 버전 배너 노출을 줄였습니다.",
+          admin: "관리 경로에 인증 및 접근 제한을 적용했습니다.",
+        };
+        print([messages[change], "audit로 다시 확인하세요."]);
+      } else if (cmd === "status") {
+        if (args.length) throw new Error("사용법: status");
+        print([
+          `데이터베이스 접근 제한: ${state.database ? "적용됨" : "미적용"}`,
+          `웹 보안 헤더: ${state.headers ? "적용됨" : "미적용"}`,
+          `관리 경로 접근 제한: ${state.admin ? "적용됨" : "미적용"}`,
+        ]);
+      } else if (cmd === "clear") {
+        if (args.length) throw new Error("사용법: clear");
+        out.textContent = "";
+      } else {
+        throw new Error(`명령을 찾을 수 없습니다: ${cmd} (help 입력)`);
+      }
+    } catch (e) {
+      print([`[ERROR] ${e.message}`]);
+    }
+    renderChallenges();
+  }
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      run(input.value);
+      input.value = "";
+    }
+  });
+  wrap.addEventListener("click", () => input.focus());
+  print(["가상 서버 방어 설정 실습입니다. audit로 시작하고 help로 명령을 확인하세요."]);
+  renderChallenges();
+}
+
 function tlHostFromUrl(text) {
   let url;
   try {
